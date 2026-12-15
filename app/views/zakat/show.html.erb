@@ -1,0 +1,50 @@
+<%= content_for :page_title, t(".title") %>
+
+<div class="space-y-4 text-primary" data-controller="zakat-page">
+  <%= render "zakat/header", result: @result %>
+
+  <% if @result.status == :missing_prices && @result.reason == :missing_prices %>
+    <%= render DS::Alert.new(message: t(".missing_prices"), variant: :warning) %>
+  <% end %>
+
+  <% @result.waiting_on.each do |account| %>
+    <%= render DS::Alert.new(message: t(".waiting_for_owner", owner: account.owner.display_name, account: account.name), variant: :info) %>
+  <% end %>
+
+  <% if @result.estimate %>
+    <%= render DS::Alert.new(message: t(@result.early_payment ? ".estimate_early" : ".estimate", date: l(@result.zakat_date, format: :long)), variant: :info) %>
+  <% end %>
+
+  <% if @result.ownership_needed.any? %>
+    <%= render DS::Card.new(class: "gap-4") do %>
+      <div class="space-y-1">
+        <%= zakat_status_pill(@result) %>
+        <h2 class="text-lg font-medium pt-2"><%= t(".statuses.needs_ownership") %></h2>
+      </div>
+      <div class="space-y-6 max-w-md">
+        <% @result.ownership_needed.each do |account| %>
+          <%= render "zakat/ownerships/form", account: account %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <%= render "zakat/result", result: @result, figures_hidden: @figures_hidden, payment_accounts: @payment_accounts %>
+  <%= render "zakat/calculation", result: @result, figures_hidden: @figures_hidden, review_questions: @review_questions %>
+
+  <% if @purify_rows.any? %>
+    <%= render DS::Card.new(class: "gap-4") do %>
+      <h2 class="text-sm font-medium"><%= t(".purify_interest") %></h2>
+      <div class="grid gap-6 md:grid-cols-2">
+        <% @purify_rows.each do |row| %>
+          <%= render "zakat/purifications/form", accounts: @payment_accounts, account: row.line.account, amount: row.line.amount.amount.to_s("F") %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <%= render "zakat/hawl", result: @result if @result.hawl_detail %>
+  <%= render "zakat/upcoming", upcoming: @result.upcoming if @result.upcoming %>
+
+  <%= render "zakat/payment_dialog", payment_accounts: @payment_accounts, remaining: @result.remaining if @result.status != :disabled && @payment_accounts.any? %>
+</div>

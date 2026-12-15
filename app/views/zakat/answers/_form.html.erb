@@ -1,0 +1,8 @@
+<%# locals: (question:) %>
+<%# One question on its own; the review form shows them all together. %>
+<%= styled_form_with url: zakat_answers_path, method: :patch, scope: :zakat_review, class: "space-y-2" do |form| %>
+  <%= form.fields_for :answers do |answers| %>
+    <%= render "zakat/answers/question_fields", answers: answers, question: question %>
+  <% end %>
+  <%= form.submit t("zakat.answers.form.submit") %>
+<% end %>
