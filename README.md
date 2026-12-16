@@ -1,3 +1,19 @@
+# Zakat in Sure: round two
+
+This repository is [Sure](https://github.com/we-promise/sure) with a Zakat feature built for a hackathon.
+The second round was individual: make the solution stronger, with no new features. What I changed:
+
+- **The four madhhabs work.** The setting offered Hanafi only. It now has Hanafi, Shafi'i, Hanbali and Maliki rule sets, sharing the rules they agree on.
+- **A payment counts for the right year.** Paying after the zakat date used to reduce the next year instead.
+- **The nisab is checked against what is counted.** Amounts still waiting for an answer could make zakat "due".
+
+The reasons, the known limits and how to check it are in **[docs/zakat/README.md](docs/zakat/README.md)**.
+The first commit is the hackathon version as the team submitted it; the commits after it are my work.
+
+The rest of this page is Sure's own README.
+
+---
+
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/we-promise/sure)
 [![View performance data on Skylight](https://badges.skylight.io/typical/s6PEZSKwcklL.svg)](https://oss.skylight.io/app/applications/s6PEZSKwcklL)
 [![Dosu](https://raw.githubusercontent.com/dosu-ai/assets/main/dosu-badge.svg)](https://app.dosu.dev/a72bdcfd-15f5-4edc-bd85-ea0daa6c3adc/ask)
