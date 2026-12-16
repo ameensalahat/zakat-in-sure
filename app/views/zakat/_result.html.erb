@@ -49,11 +49,11 @@
           <%= render DS::Link.new(text: t("zakat.show.view_calculation"), href: "#zakat-calculation", variant: :outline, icon: "list-tree") %>
         </div>
       <% else %>
-        <h3 class="mt-3 text-xl font-medium"><%= t("zakat.show.statuses.#{result.status}") %></h3>
+        <h3 class="mt-3 text-xl font-medium"><%= t("zakat.show.statuses.#{result.reason == :awaiting_answers ? :awaiting_answers : result.status}") %></h3>
         <% if result.reason %>
           <p class="mt-1 max-w-lg text-sm text-secondary"><%= t("zakat.show.reasons.#{result.reason}", default: result.reason.to_s) %></p>
         <% end %>
-        <% unless figures_hidden || result.status == :missing_prices %>
+        <% unless figures_hidden || result.status == :missing_prices || result.reason == :awaiting_answers %>
           <div class="mt-4 flex items-baseline gap-2">
             <span class="text-4xl font-medium tracking-tight tabular-nums privacy-sensitive"><%= Money.new(0, result.net&.currency || Current.family.primary_currency_code).format %></span>
             <span class="text-sm text-secondary"><%= t("zakat.show.due_now") %></span>

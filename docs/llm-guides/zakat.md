@@ -267,6 +267,17 @@ Adding a fifth school means a class, a `RULES` constant and a registry entry, wi
 Not modelled, on purpose (no sourced method, see zakat-rulings.md): new money received mid-year, trade profit,
 and the trade-goods exception to a nisab drop.
 
+## Payments and the nisab check
+
+A payment belongs to one zakat year. The zakat page stores the year's zakat date in the
+transaction (`extra["zakat"]["zakat_date"]`); a payment without it counts for the year its own
+date falls in. `already_paid` is every payment for the year; `add_back` is only what had left the
+balances by the zakat date.
+
+The year check gets the same parts the result counts (`counted:`). `:awaiting_answers` is a
+`:not_due` result that the waiting assets could turn around; anything that sums years must treat
+it as unknown, not as zero.
+
 ## Adding or changing a rule
 
 1. Add or update the row in `docs/zakat/zakat-rulings.md`, with its source and status.

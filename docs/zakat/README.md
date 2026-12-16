@@ -21,6 +21,15 @@ between all four schools, with sources. I made the code match it.
 | Harvest rules per school, with notes per school | Hanafi has no nisab on crops. The other three need five awsuq |
 | Two new questions (`debt_kind`, `debt_coverable`), asked only to the Maliki | The Maliki rule depends on the kind of money owed and on whether other goods could pay a debt. I ask rather than guess |
 
+## Gaps I found in my own solution, and fixed
+
+I reviewed the hackathon version and found two cases where the headline number was wrong.
+
+| Gap | What happened | Fix |
+| --- | --- | --- |
+| A payment counted toward the wrong year | The page asks you to pay after the zakat date, but it counted a payment by its date only. Paying after the date left this year at 0% paid and reduced the next year instead. A payment on the date itself counted twice | A payment made from the zakat page records the year it pays. Any other payment counts for the one year its date falls in. "Added back to wealth" and "already paid" are now two figures, because a late payment is paid but was never missing from that year's wealth |
+| The nisab was checked against money that was not counted | An investment account with 1,000 in cash and 50,000 in holdings still waiting for an answer passed the nisab, and zakat was "due" on the 1,000 | The year check counts what the result counts. When only the waiting amounts could take you over the nisab, the page says to answer them first and does not show "0 due" |
+
 ## What I did not do
 
 These are in the rulings table. They are not implemented because I found no sourced method, and
@@ -35,6 +44,11 @@ the doc says not to invent one.
   NEEDS_SCHOLAR. The page says so and tells the user to ask a scholar if the harvest is close to it.
 - The Maliki year check takes debts off cash by account type, while the calculation uses the
   user's answer per debt.
+- A Zakat transaction added outside the zakat page (bank sync, manual entry) has no year on it,
+  so it counts by its date. There is no payment button on the previous-years page.
+- For past days the year check applies the share of an account that counts on the zakat date,
+  because Sure does not keep what an account held on each day by kind. The suggested first zakat
+  date still reads whole accounts.
 
 ## How to check it
 
@@ -48,4 +62,4 @@ bin/rails test test/models/zakat test/controllers/zakat test/controllers/zakat_c
   test/views/zakat test/models/demo/zakat_generator_test.rb
 ```
 
-370 tests, no failures. The suite had 329 before.
+382 tests, no failures. The suite had 329 before.

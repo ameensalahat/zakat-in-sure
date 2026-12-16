@@ -46,5 +46,5 @@
   <%= render "zakat/hawl", result: @result if @result.hawl_detail %>
   <%= render "zakat/upcoming", upcoming: @result.upcoming if @result.upcoming %>
 
-  <%= render "zakat/payment_dialog", payment_accounts: @payment_accounts, remaining: @result.remaining if @result.status != :disabled && @payment_accounts.any? %>
+  <%= render "zakat/payment_dialog", payment_accounts: @payment_accounts, remaining: @result.remaining, zakat_date: @result.zakat_date if @result.status != :disabled && @payment_accounts.any? %>
 </div>

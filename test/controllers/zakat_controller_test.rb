@@ -268,6 +268,25 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, I18n.t("zakat.show.reasons.below_nisab_during")
   end
 
+  test "the payment form says which zakat year is being paid" do
+    stub_result(status: :due, zakat_date: Date.new(2026, 6, 1), zakat_due: Money.new(1_000, "USD"),
+      remaining: Money.new(1_000, "USD"), already_paid: Money.new(0, "USD"))
+
+    get zakat_url
+
+    assert_select "input[type=hidden][name='zakat_payment[zakat_date]'][value='2026-06-01']"
+  end
+
+  test "while answers could change the result the page asks for them and shows no zero" do
+    stub_result(status: :not_due, reason: :awaiting_answers, zakat_date: Date.new(2026, 6, 1), net: Money.new(1_000, "USD"))
+
+    get zakat_url
+
+    assert_includes response.body, I18n.t("zakat.show.statuses.awaiting_answers")
+    assert_includes response.body, I18n.t("zakat.show.reasons.awaiting_answers")
+    assert_not_includes response.body, I18n.t("zakat.show.due_now")
+  end
+
   private
     def review_question(account, answer:, suggested: nil)
       Zakat::Question.new(key: :hold_to_sell, account: account, security: nil, answer: answer, suggested: suggested,

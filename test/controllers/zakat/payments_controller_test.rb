@@ -9,13 +9,31 @@ class Zakat::PaymentsControllerTest < ActionDispatch::IntegrationTest
 
   test "records a payment from an owned account" do
     Zakat::Payments.any_instance.expects(:record!).with(
-      account: @account, amount: BigDecimal("200"), date: Date.new(2026, 6, 1)
+      account: @account, amount: BigDecimal("200"), date: Date.new(2026, 6, 1), zakat_date: nil
     )
 
     post zakat_payments_url, params: { zakat_payment: { account_id: @account.id, amount: "200", date: "2026-06-01" } }
 
     assert_redirected_to zakat_path
     assert_equal I18n.t("zakat.payments.create.success"), flash[:notice]
+  end
+
+  test "records which zakat year the payment is for" do
+    Zakat::Payments.any_instance.expects(:record!).with(
+      account: @account, amount: BigDecimal("200"), date: Date.new(2026, 6, 10), zakat_date: Date.new(2026, 6, 1)
+    )
+
+    post zakat_payments_url, params: { zakat_payment: { account_id: @account.id, amount: "200", date: "2026-06-10", zakat_date: "2026-06-01" } }
+
+    assert_redirected_to zakat_path
+  end
+
+  test "rejects a zakat year that is not a date" do
+    Zakat::Payments.any_instance.expects(:record!).never
+
+    post zakat_payments_url, params: { zakat_payment: { account_id: @account.id, amount: "200", date: "2026-06-10", zakat_date: "soon" } }
+
+    assert_equal I18n.t("zakat.payments.create.invalid"), flash[:alert]
   end
 
   test "rejects an account the user does not own" do

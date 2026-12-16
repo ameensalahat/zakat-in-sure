@@ -181,6 +181,7 @@ en:
       statuses:
         due: Zakat is due
         not_due: Zakat is not due
+        awaiting_answers: Answer the waiting items to see your zakat
         disabled: Zakat is turned off
         missing_settings: Choose a nisab basis and a zakat date in the settings
         missing_prices: Prices are missing
@@ -191,6 +192,7 @@ en:
         below_nisab_at_end: Net wealth is below nisab on the zakat date
         reached_zero: Zakatable wealth reached zero during the year
         below_nisab_during: Net wealth fell below nisab during the year, which starts the count again under your madhhab
+        awaiting_answers: What is counted so far is below nisab, but the items waiting for your answer could take it above. Answer them to know whether zakat is due.
         missing_prices: A gold, silver or exchange rate price is missing
         missing_exchange_rate: A zakat payment has no exchange rate to the family currency
       nisab: Nisab

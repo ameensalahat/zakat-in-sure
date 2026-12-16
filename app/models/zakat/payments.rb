@@ -27,7 +27,9 @@ module Zakat
 
     # amount: a positive number in the account's currency. A payment is money
     # out, so the entry amount is positive.
-    def record!(account:, amount:, date:)
+    # zakat_date: the zakat date of the year being paid, when the user pays it
+    # from the zakat page. It can be paid before or after that date.
+    def record!(account:, amount:, date:, zakat_date: nil)
       raise ArgumentError, "Zakat can only be paid from an account you own" unless owned_accounts.exists?(account.id)
 
       amount = BigDecimal(amount.to_s)
@@ -42,25 +44,29 @@ module Zakat
         name: CATEGORY_NAME,
         amount: amount,
         currency: account.currency,
-        entryable: Transaction.new(category: zakat_category)
+        entryable: Transaction.new(category: zakat_category, extra: zakat_date ? { "zakat" => { "zakat_date" => zakat_date.iso8601 } } : {})
       )
 
       entry.sync_account_later
       entry
     end
 
-    # Sum of zakat payments from the user's own accounts dated from..to, in the
-    # family currency. Each payment is converted on its own date; a payment
-    # with no exchange rate raises Money::ConversionError rather than counting
-    # as zero.
-    def paid_between(from, to)
+    # Sum of zakat payments from the user's own accounts that count for a zakat
+    # year ending in from..to, in the family currency. A payment counts for the
+    # year it was recorded for, or else the one its own date falls in. by: only
+    # payments that had left the account on or before that date. Each payment is
+    # converted on its own date; a payment with no exchange rate raises
+    # Money::ConversionError rather than counting as zero.
+    def paid_between(from, to, by: nil)
       zakat_category = category
       return Money.new(0, family.currency) unless zakat_category
 
       entries = Entry
         .joins("INNER JOIN transactions ON transactions.id = entries.entryable_id AND entries.entryable_type = 'Transaction'")
         .where(transactions: { category_id: zakat_category.id })
-        .where(account_id: owned_accounts.select(:id), date: from..to)
+        .where(account_id: owned_accounts.select(:id))
+        .where("COALESCE((transactions.extra #>> '{zakat,zakat_date}')::date, entries.date) BETWEEN ? AND ?", from, to)
+      entries = entries.where(date: ..by) if by
 
       entries.sum(Money.new(0, family.currency)) do |entry|
         Money.new(entry.amount.abs, entry.currency).exchange_to(family.currency, date: entry.date)

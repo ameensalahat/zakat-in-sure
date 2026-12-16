@@ -11,7 +11,8 @@ class Zakat::PaymentsController < ApplicationController
     Zakat::Payments.new(user: Current.user, family: Current.family).record!(
       account: account,
       amount: amount,
-      date: Date.iso8601(payment[:date].to_s)
+      date: Date.iso8601(payment[:date].to_s),
+      zakat_date: payment[:zakat_date].presence && Date.iso8601(payment[:zakat_date].to_s)
     )
     redirect_to zakat_path, notice: t(".success")
   rescue ActiveRecord::RecordNotFound, ArgumentError, Date::Error

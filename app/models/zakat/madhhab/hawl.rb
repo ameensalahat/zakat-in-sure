@@ -6,6 +6,8 @@
 #
 # accounts: { account => :zakatable | :deductible }. The calculator only
 # passes deductible accounts when the rule set deducts debts.
+# counted: { account_id => [ counted, balance ] } for an account only part of
+# which is zakatable; each day's balance is scaled by that proportion.
 # nisab_on: ->(date) { Money | nil }
 # percents: { account_id => the user's current share in percent } (100 when absent)
 # valuation: the Zakat::Valuation for the zakat date; the last day takes its
@@ -29,7 +31,7 @@ class Zakat::Madhhab::Hawl
 
   # prices_until: the last day with prices (today, for an estimate of a
   # future zakat date); later days are converted at that day's rates.
-  def initialize(accounts:, currency:, zakat_date:, nisab_on:, percents: {}, valuation: nil, interest_on: nil, interest_accounts: [], prices_until: nil, debt_from_cash: false)
+  def initialize(accounts:, currency:, zakat_date:, nisab_on:, percents: {}, valuation: nil, interest_on: nil, interest_accounts: [], prices_until: nil, debt_from_cash: false, counted: {})
     @prices_until = prices_until
     @accounts = accounts
     @valuation = valuation
@@ -40,6 +42,7 @@ class Zakat::Madhhab::Hawl
     @interest_on = interest_on
     @interest_accounts = interest_accounts
     @debt_from_cash = debt_from_cash
+    @counted = counted
   end
 
   def start_date
@@ -108,6 +111,8 @@ class Zakat::Madhhab::Hawl
           end
 
           amount = day == zakat_date && @valuation ? @valuation.balance(account).amount : (latest[account.id] || 0)
+          part, whole = @counted[account.id]
+          amount = amount * part / whole if whole
           if (day == start_date || day == zakat_date) && @interest_accounts.include?(account)
             held = interest(account, day)
             return @missing_rate = true if held.nil?

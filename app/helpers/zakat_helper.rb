@@ -40,6 +40,7 @@ module ZakatHelper
   # otherwise.
   def zakat_status_key(result)
     return :paid if result.status == :due && result.zakat_due&.positive? && result.remaining&.zero?
+    return :review if result.status == :not_due && result.reason == :awaiting_answers
 
     result.status
   end

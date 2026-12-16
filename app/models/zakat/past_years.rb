@@ -29,7 +29,7 @@ module Zakat
     # Sum of what is still owed for the years that are due; nil when a year
     # cannot be worked out (missing prices, shares or answers).
     def total_remaining
-      return nil if years.any? { |year| !%i[due not_due].include?(year.result.status) }
+      return nil if years.any? { |year| !%i[due not_due].include?(year.result.status) || year.result.reason == :awaiting_answers }
 
       years.select { |year| year.result.status == :due }
         .sum(Money.new(0, family.primary_currency_code)) { |year| year.result.remaining }

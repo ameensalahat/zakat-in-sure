@@ -110,9 +110,10 @@ class Zakat::Calculator
       deductible_total = deductible_total_for(rule_set, rows)
       nisab = Zakat::Nisab.new(basis: settings.nisab_basis, currency: currency, date: price_date)
 
-      hawl_for = ->(basis_nisab) do
+      hawl_for = ->(basis_nisab, with_unanswered: false) do
         rule_set.hawl_checker.new(
-          accounts: hawl_accounts(rows, deducts),
+          accounts: hawl_accounts(rows, deducts, with_unanswered: with_unanswered),
+          counted: counted_parts(rows, valuation, with_unanswered: with_unanswered),
           currency: currency,
           zakat_date: zakat_date,
           nisab_on: ->(date) { date >= price_date ? basis_nisab.threshold : Zakat::Nisab.new(basis: basis_nisab.basis, currency: currency, date: date).threshold },
@@ -134,43 +135,53 @@ class Zakat::Calculator
         nisab: nisab.threshold, nisab_detail: nisab.detail, start_date: hawl.start_date
       }
 
-      # Zakat paid during this hawl already left the balances; adding it back
-      # keeps it from being subtracted twice.
-      add_back = begin
-        payments.paid_between(hawl.start_date, zakat_date)
+      # Zakat paid for this year. What had left the balances by the zakat date
+      # is added back to the wealth, so it is not subtracted twice.
+      year = [ hawl.start_date + 1, zakat_date ]
+      begin
+        already_paid = payments.paid_between(*year)
+        add_back = payments.paid_between(*year, by: zakat_date)
       rescue Money::ConversionError
         return build(:missing_prices, reason: :missing_exchange_rate, **base)
       end
 
       net = zakatable_total + add_back - deductible_total
-      base = base.merge(add_back: add_back, already_paid: add_back, net: net)
+      base = base.merge(add_back: add_back, already_paid: already_paid, net: net)
+
+      # Only worth walking the year again when something waits for an answer.
+      waiting = rows.any? { |row| waiting_asset?(row) }
+      could_be = ->(basis_nisab) { -> { hawl_for.call(basis_nisab, with_unanswered: true) } if waiting }
 
       # The same net under the other nisab basis, so the page can compare.
       other = other_basis(nisab)
       alternative = if other
         other_nisab = Zakat::Nisab.new(basis: other, currency: currency, date: price_date)
-        outcome = outcome_for(other_nisab, -> { hawl_for.call(other_nisab) }, net, add_back)
+        outcome = outcome_for(other_nisab, -> { hawl_for.call(other_nisab) }, net, already_paid, could_be: could_be.call(other_nisab))
         build(outcome[:status], **base.merge(outcome.except(:status)))
       end
 
-      outcome = outcome_for(nisab, -> { hawl }, net, add_back)
+      outcome = outcome_for(nisab, -> { hawl }, net, already_paid, could_be: could_be.call(nisab))
       build(outcome[:status], **base.merge(outcome.except(:status)), alternative: alternative)
     end
 
     # Status, nisab, hawl and the amounts due for one nisab basis and the same
-    # net. The hawl is only built once the nisab has a price.
-    def outcome_for(nisab, hawl, net, add_back)
+    # net. The hawl is only built once the nisab has a price. could_be builds the
+    # hawl as it would be if every waiting asset turned out to be zakatable.
+    def outcome_for(nisab, hawl, net, already_paid, could_be: nil)
       outcome = { nisab: nisab.threshold, nisab_detail: nisab.detail }
       return outcome.merge(status: :missing_prices, reason: :missing_prices) if nisab.threshold.nil?
 
       hawl = hawl.call
       outcome[:hawl_detail] = hawl.detail
       unless hawl.complete?
-        return outcome.merge(status: hawl.reason == :missing_prices ? :missing_prices : :not_due, reason: hawl.reason)
+        return outcome.merge(status: :missing_prices, reason: hawl.reason) if hawl.reason == :missing_prices
+
+        reason = could_be&.call&.complete? ? :awaiting_answers : hawl.reason
+        return outcome.merge(status: :not_due, reason: reason)
       end
 
       zakat_due = net * Zakat::Config.rate
-      remaining = zakat_due - add_back
+      remaining = zakat_due - already_paid
       outcome.merge(status: :due, zakat_due: zakat_due, remaining: remaining.negative? ? zero : remaining)
     end
 
@@ -262,16 +273,38 @@ class Zakat::Calculator
       nil
     end
 
-    # The hawl reads whole-account daily balances, so an account counts as
-    # zakatable when any of its lines is.
-    def hawl_accounts(rows, deducts)
+    # The hawl reads whole-account daily balances: an account counts as
+    # zakatable when any of its lines is, and counted_parts says how much of it.
+    def hawl_accounts(rows, deducts, with_unanswered:)
       rows.each_with_object({}) do |row, accounts|
         account = row.line.account
         case row.line.treatment
         when :zakatable then accounts[account] = :zakatable
         when :deductible then accounts[account] ||= :deductible if deducts
+        when :needs_answer then accounts[account] = :zakatable if with_unanswered && waiting_asset?(row)
         end
       end
+    end
+
+    # { account_id => [ counted, balance ] } for assets with a part that does not
+    # count (exempt, or still waiting for an answer). The proportion on the zakat
+    # date is applied to every day of the year, the only composition Sure can tell.
+    def counted_parts(rows, valuation, with_unanswered:)
+      left_out = with_unanswered ? %i[exempt] : %i[exempt needs_answer]
+
+      rows.group_by { |row| row.line.account }.each_with_object({}) do |(account, account_rows), parts|
+        next unless account.classification == "asset"
+
+        balance = valuation.balance(account).amount
+        out = account_rows.map(&:line)
+          .select { |line| left_out.include?(line.treatment) && line.amount && line.amount.currency.iso_code == account.currency }
+          .sum(BigDecimal(0)) { |line| line.amount.amount }
+        parts[account.id] = [ [ balance - out, BigDecimal(0) ].max, balance ] if balance.positive? && out.positive?
+      end
+    end
+
+    def waiting_asset?(row)
+      row.line.treatment == :needs_answer && row.line.account.classification == "asset" && row.line.reason != :missing_exchange_rate
     end
 
     def build(status, **attrs)
