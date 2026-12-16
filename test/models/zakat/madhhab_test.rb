@@ -2,7 +2,7 @@ require "test_helper"
 
 class Zakat::MadhhabTest < ActiveSupport::TestCase
   test "lists the available madhhabs" do
-    assert_equal [ "hanafi" ], Zakat::Madhhab.available
+    assert_equal %w[hanafi shafii hanbali maliki], Zakat::Madhhab.available
   end
 
   test "builds the rule set for a known madhhab" do

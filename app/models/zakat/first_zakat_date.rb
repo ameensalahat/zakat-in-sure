@@ -1,8 +1,9 @@
 module Zakat
   # Suggests a first zakat date for a user who has none yet. Walks the daily
-  # balances from the earliest one and finds the first Hanafi hawl that
-  # completes: net at or above nisab on its first and last day, zakatable
-  # wealth never reaching zero in between (a zero starts the search over).
+  # balances from the earliest one and finds the first hawl, by the madhhab's rule, that
+  # completes: net at or above nisab on its first and last day and, where the
+  # madhhab breaks the year below nisab, on every day in between; otherwise
+  # zakatable wealth never reaching zero (a break starts the search over).
   #
   # Accounts count as the rules classify them on `today`, at the user's
   # share; held interest is not taken out. An account without an exchange
@@ -67,7 +68,7 @@ module Zakat
         latest = {}
         start = nil
         found = []
-        breaks_below_nisab = rule_set.respond_to?(:hawl_breaks_below_nisab?) && rule_set.hawl_breaks_below_nisab?
+        breaks_below_nisab = rule_set.hawl_breaks_below_nisab?
 
         (first_day..today).each do |day|
           zakatable = BigDecimal(0)

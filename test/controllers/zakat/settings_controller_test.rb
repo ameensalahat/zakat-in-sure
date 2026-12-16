@@ -21,10 +21,23 @@ class Zakat::SettingsControllerTest < ActionDispatch::IntegrationTest
     get edit_zakat_settings_url
 
     assert_response :success
-    assert_select "select[name=?]", "zakat_settings[madhhab]"
+    assert_select "select[name=?]", "zakat_settings[madhhab]" do
+      %w[hanafi shafii hanbali maliki].each do |school|
+        assert_select "option[value=?]", school, text: I18n.t("zakat.settings.edit.madhhabs.#{school}")
+      end
+    end
     assert_select "select[name=?]", "zakat_settings[nisab_basis]"
     assert_select "select[name=?]", "zakat_settings[accounts][#{@gold.id}]"
     assert_select "input[name*=price]", count: 0
+  end
+
+  test "every school can be saved" do
+    %w[shafii hanbali maliki hanafi].each do |school|
+      patch zakat_settings_url, params: { zakat_settings: { enabled: "1", madhhab: school, nisab_basis: "gold_85g" } }
+
+      assert_redirected_to zakat_path
+      assert_equal school, Zakat::Settings.new(@user.reload).madhhab
+    end
   end
 
   test "without a zakat date the form fills in the suggested one, without saving it" do

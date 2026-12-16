@@ -5,25 +5,29 @@ require "test_helper"
 class Zakat::CalculatorTest < ActiveSupport::TestCase
   include BalanceTestHelper
 
-  class FakeRules
-    def initialize(lines_by_account = nil, deduct_debts: true, **lines_by_id)
+  class FakeRules < Zakat::Madhhab::Base
+    def initialize(lines_by_account = nil, deduct_debts: true, debts: nil, **lines_by_id)
       @lines_by_account = lines_by_account || lines_by_id
       @deduct_debts = deduct_debts
+      @debts = debts
     end
 
     # amount :balance stands for the account value on the zakat date.
     def classify(account, settings:, valuation:)
-      @lines_by_account.fetch(account.id, []).map do |treatment, amount, question_key|
+      @lines_by_account.fetch(account.id, []).map do |treatment, amount, question_key, part|
         amount = valuation.balance(account).amount if amount == :balance
         Zakat::Line.new(
           account: account, label: account.name, treatment: treatment,
           amount: amount && Money.new(amount, account.currency),
-          reason: nil, question_key: question_key, evidence: "test"
+          reason: nil, question_key: question_key, evidence: "test", part: part
         )
       end
     end
 
-    def deduct_debts? = @deduct_debts
+    def key = "fake"
+    def allows_early_payment? = true
+    def debt_deduction = @debts || (@deduct_debts ? :full : :none)
+    def harvest_rule = raise(NotImplementedError)
     def questions(account, settings:, valuation:) = []
     def relevant_question_keys = []
     def hawl_checker = Zakat::Madhhab::Hanafi::Hawl
@@ -348,6 +352,34 @@ class Zakat::CalculatorTest < ActiveSupport::TestCase
 
     assert_equal Money.new(30_000, "ILS"), result.net
     assert_equal Money.new(750, "ILS"), result.zakat_due
+  end
+
+  test "a debt that comes off cash only cannot be more than the cash there is" do
+    bank = account!("Bank", Depository.new)
+    goods = account!("Goods", OtherAsset.new)
+    visa = account!("Visa", CreditCard.new)
+    [ bank, goods, visa ].each { |account| create_balance(account: account, date: @start_date, balance: 30_000) }
+    lines = { bank.id => [ [ :zakatable, 1_000 ] ], goods.id => [ [ :zakatable, 30_000 ] ], visa.id => [ [ :deductible, 3_000 ] ] }
+
+    Zakat::Madhhab.stubs(:for).returns(FakeRules.new(lines, debts: :from_cash))
+    capped = calculator.result
+    Zakat::Madhhab.stubs(:for).returns(FakeRules.new(lines, debts: :full))
+    full = calculator.result
+
+    assert_equal [ Money.new(1_000, "ILS"), Money.new(30_000, "ILS") ], [ capped.deductible_total, capped.net ]
+    assert_equal [ Money.new(3_000, "ILS"), Money.new(28_000, "ILS") ], [ full.deductible_total, full.net ]
+  end
+
+  test "a part of an account named cash or gold is cash too when a debt comes off cash" do
+    investments = account!("Broker", Investment.new)
+    goods = account!("Goods", OtherAsset.new)
+    visa = account!("Visa", CreditCard.new)
+    [ investments, goods, visa ].each { |account| create_balance(account: account, date: @start_date, balance: 30_000) }
+    lines = { investments.id => [ [ :zakatable, 2_000, nil, :cash ], [ :zakatable, 500, nil, :precious_metal_holdings ] ],
+              goods.id => [ [ :zakatable, 30_000 ] ], visa.id => [ [ :deductible, 9_000 ] ] }
+    Zakat::Madhhab.stubs(:for).returns(FakeRules.new(lines, debts: :from_cash))
+
+    assert_equal Money.new(2_500, "ILS"), calculator.result.deductible_total
   end
 
   test "hawl not complete is not due with the hawl reason" do

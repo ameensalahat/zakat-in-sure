@@ -4,6 +4,8 @@
 <% today = Date.current %>
 <% running = today < to %>
 <% passed = result.status == :due %>
+<% broken_on = detail[:reached_zero_on] || detail[:dipped_below_nisab_on] %>
+<% reset_key = Zakat::Madhhab.for(result.madhhab).hawl_breaks_below_nisab? ? "reset_check_breaks" : "reset_check" %>
 <%= render DS::Card.new(id: "zakat-hawl", class: "gap-5 scroll-mt-4") do %>
   <div class="flex items-center justify-between gap-3">
     <h2 class="text-sm font-medium"><%= t("zakat.show.hawl_title") %></h2>
@@ -18,16 +20,16 @@
   <div class="px-2">
     <div class="relative h-12">
       <div class="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-container-inset"></div>
-      <div class="absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full <%= detail[:reached_zero_on] ? "bg-subdued" : "bg-success" %>"
+      <div class="absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full <%= broken_on ? "bg-subdued" : "bg-success" %>"
            style="width: <%= zakat_timeline_position(running ? today : to, from, to) %>"></div>
 
       <span class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 grid size-5 place-items-center rounded-full bg-inverse ring-4 ring-container-inset" style="left: 0%" title="<%= t("zakat.show.hawl_start") %>">
         <span class="size-1.5 rounded-full bg-container"></span>
       </span>
 
-      <% if detail[:reached_zero_on] %>
+      <% if broken_on %>
         <span class="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 grid size-5 place-items-center rounded-full bg-destructive text-inverse ring-4 ring-container-inset"
-              style="left: <%= zakat_timeline_position(detail[:reached_zero_on], from, to) %>" title="<%= t("zakat.show.reached_zero_on") %>">
+              style="left: <%= zakat_timeline_position(broken_on, from, to) %>" title="<%= t(detail[:reached_zero_on] ? "zakat.show.reached_zero_on" : "zakat.show.dipped_below_nisab_on") %>">
           <%= icon "rotate-ccw", size: "xs", color: "current" %>
         </span>
       <% end %>
@@ -60,11 +62,13 @@
 
     <% if detail[:reached_zero_on] %>
       <p class="mt-3 text-sm text-destructive"><%= t("zakat.show.reached_zero_note", date: l(detail[:reached_zero_on], format: :long)) %></p>
+    <% elsif detail[:dipped_below_nisab_on] %>
+      <p class="mt-3 text-sm text-destructive"><%= t("zakat.show.dipped_below_nisab_note", date: l(detail[:dipped_below_nisab_on], format: :long)) %></p>
     <% end %>
   </div>
 
   <div class="grid gap-4 border-t border-tertiary pt-4 md:grid-cols-3">
-    <% [ [ "circle-dot", "start_check" ], [ "circle-check", "end_check" ], [ "rotate-ccw", "reset_check" ] ].each do |icon_name, key| %>
+    <% [ [ "circle-dot", "start_check" ], [ "circle-check", "end_check" ], [ "rotate-ccw", reset_key ] ].each do |icon_name, key| %>
       <div class="flex gap-3">
         <%= icon icon_name, size: "md" %>
         <div>

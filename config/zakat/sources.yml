@@ -8,6 +8,10 @@
 # A step with no source in zakat-rulings.md has none here.
 
 sources:
+  bukhari_1447:
+    title: Sahih al-Bukhari 1447, no zakat on less than five awsuq
+    url: https://sunnah.com/bukhari:1447
+    citations: [ "Bukhari 1447" ]
   bukhari_1464:
     title: Sahih al-Bukhari 1464
     url: https://sunnah.com/bukhari:1464

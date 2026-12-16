@@ -42,7 +42,7 @@
           </div>
         <% end %>
         <div class="mt-5 flex flex-wrap gap-2">
-          <% if status_key == :due && payment_accounts.any? %>
+          <% if status_key == :due && payment_accounts.any? && (!result.estimate || result.early_payment) %>
             <%= render DS::Button.new(text: t("zakat.show.record_payment"), icon: "plus", type: "button",
                   data: { action: "zakat-page#open", zakat_page_dialog_param: "zakat-payment-dialog" }) %>
           <% end %>

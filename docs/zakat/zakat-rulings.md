@@ -36,6 +36,24 @@ How the feature is built (settings, gating, the review, the harvest calculator a
 | Permissible women's jewellery that is worn | No zakat (well-known view) | No zakat (well-known view of the school); a narration from Ahmad says zakat is due, and Ibn Baz prefers that it is due | Zakat due | No zakat | IslamQA 221758; Ibn Baz fatwa 5579 | VERIFIED per madhhab |
 | Paying zakat early (before the hawl ends) | Allowed | Allowed | Allowed | Not allowed | IslamOnline (early payment) | VERIFIED |
 
+### What the calculator does with each row
+
+All four schools are implemented (`Zakat::Madhhab::Hanafi`, `Shafii`, `Hanbali`, `Maliki`). A row the calculator cannot decide for the user is shown as a question, never guessed.
+
+| Rule | Implemented | How |
+| --- | --- | --- |
+| Nisab drops during the year, cash, gold, silver | Yes | `Zakat::Madhhab::UnbrokenHawl` (Shafi'i, Hanbali, Maliki) breaks the year on the first day net wealth is below nisab; `Hanafi::Hawl` only checks the first and last day and zero |
+| Nisab drops during the year, trade goods | No | Sure does not know which part of an account is trade goods. All four schools use the cash rule above. The page does not claim otherwise |
+| New money received mid-year | **No** | Shafi'i, Hanbali and Maliki give new money its own hawl. A bank balance does not separate old money from new, and the rulings doc gives no method for it. Not invented: the balance is treated as one year, as the Hanafi do |
+| Trade profit during the year | No | Same reason: profit cannot be told from capital in an account balance |
+| Debts the user owes | Yes | `debt_deduction`: `:full` (Hanafi, Hanbali), `:none` (Shafi'i), `:from_cash` (Maliki: off cash, gold and silver only, and only when the user says goods they own could not pay it) |
+| Debt owed to the user, debtor able to pay | Yes | Hanafi and Hanbali: paid when received. Shafi'i: counted every year. Maliki: a sale debt counts every year, a loan is paid once on receipt (asked as `debt_kind`) |
+| Debt owed to the user, debtor unable to pay | Partly | Shafi'i: paid when received. Hanbali: paid when received, with a note that the school has two narrations. Maliki: one year on receipt. Whether the debtor is able to pay is the user's answer (`repayment_expected`) |
+| Worn jewellery | Yes | Hanafi: zakatable. The other three: exempt when worn, zakatable when saved or for sale. The Hanbali line names the narration and Ibn Baz |
+| Paying early | Yes | Maliki: the page shows the estimate and offers no payment button before the due date |
+
+Known limits, shown on the page where they matter: the hawl check of the Maliki takes debts off cash by account type, while the calculation uses the user's answer per debt; the first-zakat-date suggestion ignores the Maliki cash limit and the cover question.
+
 ## Account types (`accounts.accountable_type` + `subtype`)
 
 | accountable_type | subtype | Condition / user input | Halal status | Zakat treatment | Bucket | Evidence | Status |
@@ -99,7 +117,7 @@ How the feature is built (settings, gating, the review, the harvest calculator a
 
 ## Crops (zakat on a harvest)
 
-Worked out per harvest by the harvest calculator (`Zakat::Harvest`), outside the yearly calculation. Only the Hanafi rows are implemented.
+Worked out per harvest by the harvest calculator (`Zakat::Harvest`), outside the yearly calculation. The Hanafi rows are in the first table. The other three schools share one row set, in the second.
 
 | Rule | Hanafi | Evidence | Status |
 | --- | --- | --- | --- |
@@ -109,6 +127,13 @@ Worked out per harvest by the harvest calculator (`Zakat::Harvest`), outside the
 | Kharaj land | No tenth on land that pays kharaj | Dar al-Ifta Egypt 15610 | VERIFIED |
 | Growing costs deducted first | Disputed; the calculator uses the harvest the user enters | Dar al-Ifta Egypt 13476 (deducts costs) | DISPUTED |
 | Five awsuq in kilograms | About 653 kg is a common estimate; figures differ | — | NEEDS_SCHOLAR (shown as a note only) |
+
+| Rule | Shafi'i, Hanbali, Maliki | Evidence | Status |
+| --- | --- | --- | --- |
+| Rate | The same tenth and half a tenth | Bukhari 1483 | VERIFIED |
+| Nisab | Nothing is due on less than five awsuq. No waiting year | Bukhari 1447 | VERIFIED |
+| Five awsuq in kilograms | The calculator uses **653 kg** and the page says that scholars differ on the weight and to ask a scholar when the harvest is close to it | — | **NEEDS_SCHOLAR (the number is a common estimate, not a ruling; decide before relying on it)** |
+| Which crops count, mixed watering, growing costs | Left to the user, as in the Hanafi rows | — | DISPUTED (shown as notes) |
 
 ## Hawl and nisab rules (all madhhabs)
 
@@ -122,6 +147,7 @@ Worked out per harvest by the harvest calculator (`Zakat::Harvest`), outside the
 ## Sources
 
 - Bukhari 1483 (a tenth for land watered by the sky and springs, half a tenth for land watered by irrigation): https://sunnah.com/bukhari:1483
+- Bukhari 1447 (no zakat on less than five awsuq): https://sunnah.com/bukhari:1447
 - Dar al-Ifta Egypt 15610 Crops in the Hanafi school: https://www.dar-alifta.org/ar/fatwa/details/15610
 - Dar al-Ifta Egypt 13476 Crops and paying them: https://www.dar-alifta.org/ar/fatwa/details/13476
 

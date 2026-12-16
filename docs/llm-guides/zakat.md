@@ -41,7 +41,7 @@ settings page until zakat is enabled (`require_zakat_enabled!` or a check in the
 | Settings | `Zakat::Settings` (under `users.preferences["zakat"]`), `Zakat::SettingsController`, `zakat/settings/edit` |
 | Due dates | `Zakat::DueDates`, `Zakat::FirstZakatDate` |
 | Calculation | `Zakat::Calculator`, `Zakat::Result`, `Zakat::Line`, `Zakat::Valuation`, `Zakat::ValueDates`, `Zakat::Nisab` |
-| Rules | `Zakat::Madhhab` (registry), `Zakat::Madhhab::Base`, `Zakat::Madhhab::Hanafi` with `hanafi/account_rules.rb` and `hanafi/hawl.rb`, `Zakat::Madhhab::HarvestRule` |
+| Rules | `Zakat::Madhhab` (registry), `Zakat::Madhhab::Base` (the policies), one class per school (`Hanafi`, `Shafii`, `Hanbali`, `Maliki`) with `<school>/account_rules.rb`, the shared engine `Zakat::Madhhab::AccountRules`, the year checks `Zakat::Madhhab::Hawl` (Hanafi) and `UnbrokenHawl` (the other three), `Zakat::Madhhab::HarvestRule` |
 | Review questions | `Zakat::Questions`, `Zakat::Question`, `Zakat::AnswersController` |
 | Asset type suggestion (AI) | `Zakat::AssetTypeSuggester`, `Zakat::AssetSuggestionsController`, `zakat_asset_suggestion_controller.js`, `config/zakat/other_asset_*.json` |
 | Ownership | `Zakat::Ownership`, `Zakat::OwnershipQuestions`, `Zakat::OwnershipsController` |
@@ -98,7 +98,7 @@ The other files in `config/zakat/`:
 | Setting | Values |
 | --- | --- |
 | `enabled` | Zakat is off until the user turns it on |
-| `madhhab` | `Zakat::Madhhab.available`; only `hanafi` today |
+| `madhhab` | `Zakat::Madhhab.available`: `hanafi`, `shafii`, `hanbali`, `maliki` |
 | `nisab_basis` | `gold_85g`, `silver_595g`, `lower_of_two` |
 | `zakat_date` | The user's first (or any past) zakat date |
 | `accounts` | `{ account_id => { "metal" => "gold" or "silver" } }`, only for accounts the user owns |
@@ -110,7 +110,7 @@ The zakat date anchors the hawl. `Zakat::DueDates` repeats it every 354 days: `c
 latest due date on or before today, or the first one while it is still ahead.
 
 When the user has no zakat date yet, `Zakat::FirstZakatDate#suggestion` walks the daily balances
-from the earliest one. It finds the first Hanafi hawl that completes: net wealth at or above
+from the earliest one. It finds the first hawl that completes under the user's madhhab (the Hanafi rule below; the other three also need net wealth at or above nisab on every day): net wealth at or above
 nisab on the first and last day, and zakatable wealth never reaching zero in between. A hawl
 that is still running gives its future end date with `complete: false`.
 
@@ -210,7 +210,8 @@ The inputs are:
 - `due_kg = share_kg × rate`, or zero when `below_nisab?`.
 
 The madhhab supplies the rule as a `Zakat::Madhhab::HarvestRule` (`rates`, `nisab_kg`,
-`evidence`), so a new madhhab only needs to define `harvest_rule`. The Hanafi rule is:
+`evidence`, `notes_key`), so a madhhab only needs to define `harvest_rule`. The other three schools share
+`HarvestRule::FIVE_AWSUQ` (nisab 653 kg, which is NEEDS_SCHOLAR in the rulings doc). The Hanafi rule is:
 
 - 10% for natural watering and 5% for costly watering;
 - `nisab_kg: nil`, because Abu Hanifa sets no nisab: any amount is zakatable;
@@ -241,6 +242,30 @@ zakat on, sets religion to Islam, and makes the review ask one of each kind of q
 Running it again clears the answers and kinds chosen, so it can be run before each
 presentation. Log out and in again afterwards: the review shows once per session. The zakat
 page needs a gold price (XAU/USD) on the due date, and Suggest type needs `GEMINI_API_KEY`.
+
+## The madhhabs
+
+A school is a class under `Zakat::Madhhab` that inherits `Base` and answers a fixed list of questions,
+so a missing answer is a `NotImplementedError`, never a silent default:
+
+| Question | Hanafi | Shafi'i | Hanbali | Maliki |
+| --- | --- | --- | --- | --- |
+| `hawl_checker` | `Hawl` | `UnbrokenHawl` | `UnbrokenHawl` | `UnbrokenHawl` |
+| `debt_deduction` | `:full` | `:none` | `:full` | `:from_cash` |
+| `allows_early_payment?` | yes | yes | yes | no |
+| `account_rules_class` | its own | its own | its own | its own |
+| `relevant_question_keys` | what its rules ask | + `metal_intent`, `repayment_expected` | + `metal_intent` | + `debt_kind`, `debt_coverable` |
+| `harvest_rule` | Abu Hanifa, no nisab | `FIVE_AWSUQ` | `FIVE_AWSUQ` | `FIVE_AWSUQ` |
+
+`Zakat::Madhhab::AccountRules` holds the engine and the rules the four schools share (interest,
+bonds, insurance, crypto, pensions, property). Each school's `RULES` is `compose(jewellery:, owed:, debts:)`:
+only those three groups differ between schools. Both the calculator and the hawl read
+`debt_deduction`, so a school cannot be counted one way on the page and another in the year check.
+
+Adding a fifth school means a class, a `RULES` constant and a registry entry, with no change to the calculator.
+
+Not modelled, on purpose (no sourced method, see zakat-rulings.md): new money received mid-year, trade profit,
+and the trade-goods exception to a nisab drop.
 
 ## Adding or changing a rule
 

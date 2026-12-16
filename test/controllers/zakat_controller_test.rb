@@ -242,6 +242,32 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, ERB::Util.html_escape(I18n.t("zakat.show.estimate_early", date: I18n.l(Date.new(2027, 5, 21), format: :long)))
   end
 
+  test "a school that does not allow early payment shows the estimate and no payment button" do
+    stub_result(status: :due, zakat_date: Date.new(2027, 5, 21), estimate: true, early_payment: false,
+      zakat_due: Money.new(1_000, "USD"), remaining: Money.new(1_000, "USD"), already_paid: Money.new(0, "USD"),
+      net: Money.new(40_000, "USD"), nisab: Money.new(10_000, "USD"))
+
+    get zakat_url
+
+    assert_includes response.body, ERB::Util.html_escape(I18n.t("zakat.show.estimate", date: I18n.l(Date.new(2027, 5, 21), format: :long)))
+    assert_select "button", text: I18n.t("zakat.show.record_payment"), count: 0
+  end
+
+  test "the year-long hawl is explained in its own words, with the day wealth fell below nisab" do
+    @user.update!(preferences: @user.preferences.merge("zakat" => { "madhhab" => "shafii" }))
+    detail = { net_at_start: Money.new(40_000, "USD"), nisab_at_start: Money.new(10_000, "USD"), net_at_end: Money.new(40_000, "USD"),
+               nisab_at_end: Money.new(10_000, "USD"), reached_zero_on: nil, dipped_below_nisab_on: Date.new(2026, 1, 10) }
+    stub_result(status: :not_due, reason: :below_nisab_during, madhhab: "shafii", zakat_date: Date.new(2026, 6, 1),
+      start_date: Date.new(2025, 6, 12), hawl_detail: detail)
+
+    get zakat_url
+
+    assert_includes response.body, I18n.t("zakat.show.hawl_rules.reset_check_breaks.title")
+    assert_not_includes response.body, I18n.t("zakat.show.hawl_rules.reset_check.title")
+    assert_includes response.body, I18n.t("zakat.show.dipped_below_nisab_note", date: I18n.l(Date.new(2026, 1, 10), format: :long))
+    assert_includes response.body, I18n.t("zakat.show.reasons.below_nisab_during")
+  end
+
   private
     def review_question(account, answer:, suggested: nil)
       Zakat::Question.new(key: :hold_to_sell, account: account, security: nil, answer: answer, suggested: suggested,

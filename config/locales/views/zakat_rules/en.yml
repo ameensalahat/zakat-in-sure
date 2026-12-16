@@ -4,6 +4,13 @@ en:
     explanation:
       reasons:
         due_when_received: Money owed to you is not counted now. When you receive it, pay zakat on it for every year that has passed.
+        due_when_received_hanbali: Money owed to you is not counted now. When you receive it, pay zakat on it for every year that has passed. If the debtor cannot pay, the school has two views on whether it is due at all, so ask a scholar.
+        due_once_when_received: Not counted now. When you receive it, pay zakat on it for one year only.
+        owed_every_year: The debtor can pay, so it is counted with your wealth every year.
+        worn_jewellery: Permissible jewellery that is worn carries no zakat under your madhhab.
+        saved_gold: Gold and silver kept as savings or for sale is zakatable at its value.
+        debt_not_deducted: Under your madhhab, debts you owe are not taken off your zakatable wealth.
+        debt_covered_by_goods: Goods you own that carry no zakat could pay this debt, so it is not taken off your cash.
     line_parts:
       cash: "%{name} (cash)"
       precious_metal_holdings: "%{name} (gold and silver holdings)"
@@ -57,9 +64,19 @@ en:
         metal_intent:
           label: What is %{name} for?
           options:
-            wear: To wear
+            wear: To wear (permissible women's jewellery)
             save: To save
             sell: To sell
+        debt_kind:
+          label: Where does %{name} come from?
+          options:
+            trade: Money owed for goods or services I sold
+            loan: A loan I gave
+        debt_coverable:
+          label: Could you pay off %{name} by selling goods you own that carry no zakat?
+          options:
+            "yes": "Yes"
+            "no": "No"
         share_intent:
           label: How do you hold %{name}?
           options:

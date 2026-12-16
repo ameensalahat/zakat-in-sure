@@ -76,10 +76,16 @@ en:
         nisab: Nisab
         no_nisab: None in the Hanafi school
         notes:
-          - "Abu Hanifa: zakat is due on any amount the land produces, with no nisab and no waiting year. It is due at harvest, and you can pay it from the crop."
-          - "His students Abu Yusuf and Muhammad require five awsuq (about 653 kg) and count only crops that can be stored. Ask a scholar if this applies to you."
-          - It applies to land that pays the tenth (ushr), not land under kharaj.
-          - Scholars differ on whether growing costs are taken off first. This uses the harvest you enter.
+          hanafi:
+            - "Abu Hanifa: zakat is due on any amount the land produces, with no nisab and no waiting year. It is due at harvest, and you can pay it from the crop."
+            - "His students Abu Yusuf and Muhammad require five awsuq (about 653 kg) and count only crops that can be stored. Ask a scholar if this applies to you."
+            - It applies to land that pays the tenth (ushr), not land under kharaj.
+            - Scholars differ on whether growing costs are taken off first. This uses the harvest you enter.
+          majority:
+            - "Nothing is due on less than five awsuq, about 653 kg. Scholars differ on the exact weight, so ask a scholar if your harvest is close to it. There is no waiting year; it is due at harvest."
+            - Which crops count differs between the schools. Ask a scholar if you are not sure that yours does.
+            - If the land was watered both ways, this uses the way used for most of the season. Ask a scholar if the two were about equal.
+            - Scholars differ on whether growing costs are taken off first. This uses the harvest you enter.
         source: "Source: %{evidence}."
     nav: Zakat
     religion_required: Zakat is available when your religion is set to Islam in Preferences.
@@ -129,6 +135,7 @@ en:
       today: Today
       versus_nisab: "(nisab %{nisab})"
       reached_zero_note: "Your zakatable wealth reached zero on %{date}, so the count started over."
+      dipped_below_nisab_note: "Your net wealth fell below the nisab on %{date}, so under your madhhab the count started over."
       hawl_rules:
         start_check:
           title: Start check
@@ -139,6 +146,9 @@ en:
         reset_check:
           title: Reset at zero
           body: Reaching zero restarts the count. A dip below nisab that stays above zero does not.
+        reset_check_breaks:
+          title: Reset below nisab
+          body: Falling below nisab on any day restarts the count, and it starts again on the day your wealth reaches nisab.
       pills:
         review: Review needed
         due: Due
@@ -180,6 +190,7 @@ en:
         below_nisab_at_start: Net wealth was below nisab at the start of the year
         below_nisab_at_end: Net wealth is below nisab on the zakat date
         reached_zero: Zakatable wealth reached zero during the year
+        below_nisab_during: Net wealth fell below nisab during the year, which starts the count again under your madhhab
         missing_prices: A gold, silver or exchange rate price is missing
         missing_exchange_rate: A zakat payment has no exchange rate to the family currency
       nisab: Nisab
@@ -229,6 +240,7 @@ en:
       net_at_end: Net at end
       nisab_at_end: Nisab at end
       reached_zero_on: Reached zero on
+      dipped_below_nisab_on: Fell below nisab on
       purify_interest: Give away interest
       waiting_for_owner: "Waiting for %{owner} to set the shares of %{account}"
       record_payment: Record a zakat payment
@@ -243,6 +255,9 @@ en:
         madhhab: Madhhab
         madhhabs:
           hanafi: Hanafi
+          shafii: Shafi'i
+          hanbali: Hanbali
+          maliki: Maliki
         nisab_basis: Nisab basis
         choose: Choose…
         zakat_date: Zakat date
@@ -305,6 +320,7 @@ en:
         breaks: Under your madhhab the year starts again if your wealth drops below the nisab during it.
       debts:
         deducted: Under your madhhab, debts you owe are taken off your zakatable wealth.
+        from_cash: Under your madhhab, a debt you owe is taken off your cash, gold and silver, unless goods you own that carry no zakat could pay it.
         not_deducted: Under your madhhab, debts you owe are not taken off your zakatable wealth.
       add_back: Zakat you already paid this year is added back, so paying early does not lower what is due. This is a calculation step, not a ruling.
       interest: Interest is not counted. It is not yours to keep, so it is given away in full, and that is not zakat.

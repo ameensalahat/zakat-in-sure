@@ -3,9 +3,10 @@ require "test_helper"
 class Zakat::FirstZakatDateTest < ActiveSupport::TestCase
   include BalanceTestHelper
 
-  class Rules
+  class Rules < Zakat::Madhhab::Base
     def initialize(treatments) = @treatments = treatments
-    def deduct_debts? = true
+    def debt_deduction = :full
+    def hawl_checker = Zakat::Madhhab::Hanafi::Hawl
 
     def classify(account, settings:, valuation:)
       [ Zakat::Line.new(account: account, label: account.name, treatment: @treatments.fetch(account.id),

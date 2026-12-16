@@ -6,13 +6,15 @@ module Zakat
       other_asset_kind: OtherAsset::SUBTYPES.keys,
       repayment_expected: %w[yes no],
       hold_to_sell: %w[yes no],
+      debt_kind: %w[trade loan],
+      debt_coverable: %w[yes no],
       metal_intent: %w[wear save sell],
       share_intent: %w[trading long_term]
     }.freeze
     # Free text kept for an Other Asset of kind "other".
     DESCRIPTION_KEY = :other_asset_other
     # Review order: the kind first, since its follow-ups depend on it.
-    ORDER = %i[other_asset_kind other_asset_other hold_to_sell repayment_expected share_intent].freeze
+    ORDER = %i[other_asset_kind other_asset_other metal_intent hold_to_sell debt_kind repayment_expected debt_coverable share_intent].freeze
     # Phase 3 answers for metals, read as the one gold-or-silver kind.
     LEGACY_KINDS = { "gold" => "gold_silver", "silver" => "gold_silver" }.freeze
 

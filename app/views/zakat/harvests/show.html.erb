@@ -50,7 +50,7 @@
         </div>
       </dl>
       <ul class="list-disc space-y-1 pl-5 text-sm text-secondary">
-        <% t(".notes").each do |note| %>
+        <% t(".notes.#{@rule.notes_key}").each do |note| %>
           <li><%= note %></li>
         <% end %>
       </ul>

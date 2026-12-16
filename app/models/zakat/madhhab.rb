@@ -1,6 +1,13 @@
 module Zakat
   module Madhhab
-    REGISTRY = { "hanafi" => "Zakat::Madhhab::Hanafi" }.freeze
+    # The four Sunni schools, in the order the settings page lists them. Each key names the
+    # rule set that decides how a school treats every account (zakat-rulings.md).
+    REGISTRY = {
+      "hanafi" => "Zakat::Madhhab::Hanafi",
+      "shafii" => "Zakat::Madhhab::Shafii",
+      "hanbali" => "Zakat::Madhhab::Hanbali",
+      "maliki" => "Zakat::Madhhab::Maliki"
+    }.freeze
 
     def self.available = REGISTRY.keys
 

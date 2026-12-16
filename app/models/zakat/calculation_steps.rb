@@ -5,6 +5,7 @@ module Zakat
   # cites nothing.
   class CalculationSteps
     Step = Data.define(:key, :text, :sources)
+    DEBT_VARIANTS = { full: :deducted, none: :not_deducted, from_cash: :from_cash }.freeze
 
     attr_reader :result
 
@@ -18,7 +19,7 @@ module Zakat
         nisab_step,
         step(:hawl, days: Zakat::Config.lunar_year_days),
         step(:hawl_drop, variant: rule_set.hawl_breaks_below_nisab? ? :breaks : :kept),
-        step(:debts, variant: rule_set.deduct_debts? ? :deducted : :not_deducted),
+        step(:debts, variant: DEBT_VARIANTS.fetch(rule_set.debt_deduction)),
         (step(:add_back) if result.add_back&.positive?),
         (step(:interest) if result.purify_total&.positive?)
       ].compact

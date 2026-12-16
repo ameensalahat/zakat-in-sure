@@ -107,7 +107,7 @@ class Zakat::Calculator
 
       deducts = rule_set.deduct_debts?
       zakatable_total = total(rows, :zakatable)
-      deductible_total = deducts ? total(rows, :deductible) : zero
+      deductible_total = deductible_total_for(rule_set, rows)
       nisab = Zakat::Nisab.new(basis: settings.nisab_basis, currency: currency, date: price_date)
 
       hawl_for = ->(basis_nisab) do
@@ -120,7 +120,8 @@ class Zakat::Calculator
           percents: percents,
           valuation: valuation,
           interest_on: ->(account, date) { interest_detector.call(account).outstanding_interest(as_of: date) },
-          interest_accounts: rows.select { |row| row.line.treatment == :purify }.map { |row| row.line.account }.uniq
+          interest_accounts: rows.select { |row| row.line.treatment == :purify }.map { |row| row.line.account }.uniq,
+          debt_from_cash: rule_set.debt_deduction == :from_cash
         )
       end
       hawl = hawl_for.call(nisab)
@@ -186,14 +187,11 @@ class Zakat::Calculator
       end
     end
 
-    # Hanafi: each owner pays on their own share. A rule set without the
-    # policy yet is treated the same until the rules branch adds it.
+    # Each owner pays on their own share (every madhhab's joint_ownership_policy today).
     # Only accounts that held a value on the zakat date count, whatever their
     # status today; deleted accounts never do.
     def accounts_and_percents(rule_set, valuation)
-      policy = rule_set.respond_to?(:joint_ownership_policy) ? rule_set.joint_ownership_policy : :each_owner_own_share
-
-      if policy == :each_owner_own_share
+      if rule_set.joint_ownership_policy == :each_owner_own_share
         ownership = Zakat::Ownership.new(user: user, family: family)
         accounts, percents = ownership.accounts, ownership.percents
       else
@@ -231,6 +229,27 @@ class Zakat::Calculator
           .sum(zero) { |row| row.converted_amount }
     end
 
+    # Money, gold and silver: what a Maliki debt can come off.
+    MONEY_PARTS = %i[cash precious_metal_holdings].freeze
+
+    def money_like?(line)
+      line.account.accountable_type == "Depository" || MONEY_PARTS.include?(line.part)
+    end
+
+    # The debts that come off zakatable wealth under the madhhab (Zakat::Madhhab::Base#debt_deduction).
+    # :from_cash takes a debt off cash only, so it cannot be more than the cash there is.
+    def deductible_total_for(rule_set, rows)
+      case rule_set.debt_deduction
+      when :none then zero
+      when :from_cash
+        debts = total(rows, :deductible)
+        cash = rows.select { |row| row.line.treatment == :zakatable && row.converted_amount && money_like?(row.line) }
+                   .sum(zero) { |row| row.converted_amount }
+        debts.amount <= cash.amount ? debts : cash
+      else total(rows, :deductible)
+      end
+    end
+
     # Every asset account's value on the zakat date, before any rule, as the
     # starting number. nil when a value has no exchange rate.
     def gross_assets(accounts, percents, valuation)
@@ -263,7 +282,7 @@ class Zakat::Calculator
         status: status, zakat_date: zakat_date,
         estimate: estimate?,
         next_due_date: (Zakat::DueDates.new(anchor: zakat_date, today: today).following(zakat_date) if zakat_date),
-        early_payment: rule_set.respond_to?(:allows_early_payment?) ? rule_set.allows_early_payment? : false,
+        early_payment: rule_set ? rule_set.allows_early_payment? : false,
         **attrs
       )
     end
